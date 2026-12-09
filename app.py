@@ -29,6 +29,7 @@ MAX_TEXT_LENGTH = 20_000
 SUPABASE_TABLE = "spam_analysis_history"
 HISTORY_PAGE_SIZE = 500
 DISPLAY_TIMEZONE = ZoneInfo("Asia/Jakarta")
+PAGES = ["Dashboard", "Spam Detection", "Screenshot OCR", "History", "About"]
 
 st.set_page_config(
     page_title="Spam Detector AI",
@@ -610,14 +611,12 @@ def dashboard_page(history: list[dict[str, Any]]) -> None:
     with q1:
         st.markdown('<div class="soft-panel"><div class="feature-icon">⌨️</div><div class="feature-title">Text message analysis</div><div class="feature-copy">Tempel pesan dari SMS, email, atau aplikasi percakapan untuk mendapatkan klasifikasi.</div></div>', unsafe_allow_html=True)
         if st.button("Buka deteksi teks →", key="dash_to_text", use_container_width=True, type="primary"):
-            st.session_state.navigation = "Spam Detection"
-            st.session_state.sidebar_navigation = "Spam Detection"
+            st.session_state.pending_navigation = "Spam Detection"
             st.rerun()
     with q2:
         st.markdown('<div class="soft-panel"><div class="feature-icon">📷</div><div class="feature-title">Screenshot OCR</div><div class="feature-copy">Unggah screenshot, ekstrak teks dengan OCR, lalu koreksi hasil bacaan sebelum analisis.</div></div>', unsafe_allow_html=True)
         if st.button("Buka Screenshot OCR →", key="dash_to_ocr", use_container_width=True):
-            st.session_state.navigation = "Screenshot OCR"
-            st.session_state.sidebar_navigation = "Screenshot OCR"
+            st.session_state.pending_navigation = "Screenshot OCR"
             st.rerun()
 
     render_latest_result()
@@ -943,20 +942,24 @@ def main() -> None:
         shared_history = []
         database_error = exc
 
+    pending_navigation = st.session_state.pop("pending_navigation", None)
+    if pending_navigation in PAGES:
+        st.session_state.sidebar_navigation = pending_navigation
+        st.session_state.navigation = pending_navigation
+
     with st.sidebar:
         st.markdown(
             '<div class="brand-lockup"><div><div class="brand-name">Spam Detector AI</div><div class="brand-sub">Spam Intelligence</div></div></div>',
             unsafe_allow_html=True,
         )
         st.markdown('<div style="color:#8394b2;font-size:.68rem;font-weight:800;letter-spacing:.14em;margin:.2rem 0 .65rem .25rem">WORKSPACE</div>', unsafe_allow_html=True)
-        pages = ["Dashboard", "Spam Detection", "Screenshot OCR", "History", "About"]
         selected_default = st.session_state.get("sidebar_navigation", st.session_state.get("navigation", "Dashboard"))
-        if selected_default not in pages:
+        if selected_default not in PAGES:
             selected_default = "Dashboard"
         selected_page = st.radio(
             "Navigation",
-            pages,
-            index=pages.index(selected_default),
+            PAGES,
+            index=PAGES.index(selected_default),
             format_func=lambda item: {
                 "Dashboard": "◫   Dashboard",
                 "Spam Detection": "⌕   Spam Detection",
